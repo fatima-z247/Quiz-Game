@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>General Knowledge Quiz Game</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main class="shell">
+    <header><p class="eyebrow">GENERAL KNOWLEDGE</p><h1>Quiz Game</h1><p class="intro">Choose a topic, test what you know and track your score.</p></header>
+    <section id="auth" class="panel">
+      <h2>Sign in or create an account</h2>
+      <div class="grid">
+        <form id="login-form"><h3>Log in</h3><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
+        <form id="register-form"><h3>Register</h3><input name="username" placeholder="Username" required><input name="email" type="email" placeholder="Email" required><input name="password" type="password" minlength="8" placeholder="Password (8+ characters)" required><button>Create account</button></form>
+      </div>
+      <p id="auth-message" class="message" role="status"></p>
+    </section>
+    <section id="game" class="panel" hidden>
+      <div class="topline"><h2>Play a quiz</h2><button id="logout" class="secondary">Log out</button></div>
+      <label for="category">Choose a category</label><select id="category"></select><button id="start">Start quiz</button>
+      <div id="quiz" hidden><p id="progress" class="eyebrow"></p><h3 id="question"></h3><div id="options" class="options"></div><button id="next">Submit answer</button></div>
+      <div id="result" class="result" hidden></div>
+      <h3>Your previous scores</h3><div id="history"></div>
+    </section>
+    <section class="panel"><div class="topline"><h2>Leaderboard</h2><button id="refresh-board" class="secondary">Refresh</button></div><ol id="leaderboard"></ol></section>
+    <p class="footnote">Quiz scores are calculated by the server. Correct answers are not sent to the browser.</p>
+  </main>
+  <script src="/static/app.js"></script>
+</body>
+</html>
