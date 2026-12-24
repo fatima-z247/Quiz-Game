@@ -1,4 +1,7 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
+
 from datetime import datetime, timezone
 from functools import wraps
 
@@ -239,6 +242,9 @@ def create_app(test_config=None):
         if problem:
             return error(problem, 400)
         category_id, question_text, options, correct_index, difficulty = values
+        has_history = AttemptAnswer.query.filter_by(question_id=question_id).first() is not None
+        if has_history:
+            return error("This question has quiz history. Its answer options cannot be replaced; archive it and create a new question instead."), 409
         question.category_id = category_id
         question.question = question_text
         question.difficulty = difficulty
