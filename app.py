@@ -413,6 +413,53 @@ def create_app(test_config=None):
         attempts = QuizAttempt.query.order_by(QuizAttempt.started_at.desc()).all()
         return jsonify({"attempts": [a.public_dict() for a in attempts]})
 
+    @app.cli.command("seed-demo-data")
+    def seed_demo_data_command():
+        sample_data = {
+            "Geography": [
+                ("What is the capital of France?", ["Paris", "Rome", "Madrid", "Lisbon"], "Paris", "easy"),
+                ("Which is the largest ocean on Earth?", ["Atlantic", "Indian", "Pacific", "Arctic"], "Pacific", "easy"),
+            ],
+            "Sports": [
+                ("How many players does a football team have on the pitch?", ["9", "10", "11", "12"], "11", "medium"),
+                ("In which sport is Wimbledon a major tournament?", ["Cricket", "Tennis", "Golf", "Rugby"], "Tennis", "easy"),
+            ],
+            "History": [
+                ("Which ancient civilisation built the pyramids at Giza?", ["Romans", "Ancient Egyptians", "Greeks", "Persians"], "Ancient Egyptians", "easy"),
+                ("In which year did the Second World War end?", ["1943", "1944", "1945", "1946"], "1945", "medium"),
+            ],
+            "Science": [
+                ("Which planet is known as the Red Planet?", ["Venus", "Mars", "Jupiter", "Mercury"], "Mars", "easy"),
+                ("What gas do plants absorb from the atmosphere?", ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], "Carbon dioxide", "medium"),
+            ],
+        }
+        created = 0
+        for category_name, question_rows in sample_data.items():
+            category = Category.query.filter_by(name=category_name).first()
+            if not category:
+                category = Category(name=category_name)
+                db.session.add(category)
+                db.session.flush()
+            for question_text, options, correct, difficulty in question_rows:
+                if Question.query.filter_by(category_id=category.category_id, question=question_text).first():
+                    continue
+                question = Question(
+                    category_id=category.category_id,
+                    question=question_text,
+                    difficulty=difficulty,
+                )
+                db.session.add(question)
+                db.session.flush()
+                for option_text in options:
+                    db.session.add(AnswerOption(
+                        question_id=question.question_id,
+                        option_text=option_text,
+                        is_correct=(option_text == correct),
+                    ))
+                created += 1
+        db.session.commit()
+        print(f"Demo data ready. Added {created} question(s).")
+
     @app.cli.command("init-db")
     def init_db_command():
         db.create_all()
