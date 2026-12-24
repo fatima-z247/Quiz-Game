@@ -45,6 +45,7 @@ Requires Python 3.10 or newer.
    ```bash
    flask --app app init-db
    flask --app app create-admin
+flask --app app seed-demo-data
    ```
 
 6. Start the development server:
@@ -55,7 +56,7 @@ Requires Python 3.10 or newer.
 
 7. Open http://127.0.0.1:5000.
 
-The first administrator must add categories and questions through the API before players can take quizzes. The browser page currently supports player registration, login, taking quizzes, previous scores and the leaderboard. Administrator management is currently provided through the JSON API.
+The seed command adds example questions in Geography, Sports, History and Science so the team can try the quiz straight away. The first administrator can add further categories and questions through the API. The browser page currently supports player registration, login, taking quizzes, previous scores and the leaderboard. Administrator management is currently provided through the JSON API.
 
 ## API overview
 
