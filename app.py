@@ -37,8 +37,8 @@ def create_app(test_config=None):
     def load_user(user_id):
         return db.session.get(User, int(user_id))
 
-    def error(message, status):
-        return jsonify({"error": message}), status
+    def error(message):
+        return jsonify({"error": message})
 
     def admin_required(fn):
         @wraps(fn)
@@ -218,7 +218,7 @@ def create_app(test_config=None):
     def add_question():
         values, problem = validate_question_payload(json_body())
         if problem:
-            return error(problem, 400)
+            return error(problem), 400
         category_id, question_text, options, correct_index, difficulty = values
         question = Question(category_id=category_id, question=question_text, difficulty=difficulty)
         db.session.add(question)
