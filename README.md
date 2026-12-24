@@ -1,63 +1,110 @@
 # General Knowledge Quiz Game
 
-A team-built General Knowledge Quiz Game for the D3 implementation and evaluation stage.
+A web-based multiple-choice General Knowledge Quiz Game being implemented for the CMP5387 D3 stage.
 
-## Project status
+## D2 functional scope
 
-This repository is the shared project workspace. The implementation must be checked against the approved D2 design documentation before submission. Do not describe a feature as complete until it has been implemented and tested.
+The application is being built against the D2 project requirements:
 
-## D2-aligned functional scope
+- Player registration and secure login
+- Quiz categories (for example Geography, Sports, History and Science)
+- Multiple-choice questions with difficulty levels
+- Server-side answer checking and automatic score calculation
+- Results and previous quiz attempts
+- A leaderboard
+- Administrator management of questions, answer options, categories and user accounts
 
-- User registration and login
-- Quiz categories and multiple-choice questions
-- Server-side answer checking and automatic scoring
-- Quiz results and previous-attempt history
-- Leaderboard
-- Administrative management of users, categories, questions, answer options and scores
+The database uses the six D2 core entities: `users`, `categories`, `questions`, `answer_options`, `quiz_attempts` and `attempt_answers`.
 
-## Planned data model
+## Technology
 
-The core relational entities are `users`, `categories`, `questions`, `answer_options`, `quiz_attempts` and `attempt_answers`. Keep the implementation and database relationships consistent with the approved D2 ERD and data dictionary.
-
-## Suggested development setup
-
-The technology choices below are proposals and must be confirmed against the team's D2 design and assessment requirements:
-
-- Python 3
-- Flask
-- SQLite for local development
-- SQLAlchemy
-- HTML, CSS and JavaScript
-- pytest for automated tests
+The current implementation uses Python, Flask, Flask-SQLAlchemy, Flask-Login, SQLite, HTML, CSS and JavaScript. These implementation choices should be checked against the final agreed D2 design before submission.
 
 ## Run locally
 
-Once the application files and dependencies have been added:
+Requires Python 3.10 or newer.
+
+1. Clone the repository.
+2. Create and activate a virtual environment:
+
+   ```bash
+   python -m venv .venv
+   # Windows PowerShell: .venv\\Scripts\\Activate.ps1
+   # macOS/Linux: source .venv/bin/activate
+   ```
+
+3. Install dependencies:
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. Copy `.env.example` to `.env` and set `SECRET_KEY` to a long random value. Do not commit `.env`.
+5. Initialise the database and create an administrator:
+
+   ```bash
+   flask --app app init-db
+   flask --app app create-admin
+   ```
+
+6. Start the development server:
+
+   ```bash
+   python app.py
+   ```
+
+7. Open http://127.0.0.1:5000.
+
+The first administrator must add categories and questions through the API before players can take quizzes. The browser page currently supports player registration, login, taking quizzes, previous scores and the leaderboard. Administrator management is currently provided through the JSON API.
+
+## API overview
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Register a player |
+| POST | `/auth/login` | Public | Log in |
+| POST | `/auth/logout` | Player | Log out |
+| GET | `/auth/me` | Player | Current account |
+| GET | `/categories` | Public | List categories |
+| POST/PATCH/DELETE | `/categories` and `/categories/{id}` | Admin | Manage categories |
+| GET | `/questions` | Public | List active questions and options |
+| GET | `/questions/{id}` | Public | Retrieve one question |
+| POST/PATCH/DELETE | `/questions` and `/questions/{id}` | Admin | Manage questions |
+| POST | `/attempts` | Player | Start an attempt |
+| POST | `/attempts/{id}/answers` | Attempt owner | Record an answer |
+| POST | `/attempts/{id}/submit` | Attempt owner | Finish and calculate score |
+| GET | `/attempts/{id}/result` | Attempt owner | Retrieve result |
+| GET | `/attempts` | Player | Previous attempts |
+| GET | `/leaderboard` | Public | Top player scores |
+| GET/PATCH/DELETE | `/admin/users` and `/admin/users/{id}` | Admin | View and manage users |
+| GET | `/admin/attempts` | Admin | View player results |
+
+Correct-answer flags are not included in public question responses. Scores are calculated by the backend, and players can only access their own attempts.
+
+## Tests
+
+Run the automated tests:
 
 ```bash
-python -m venv .venv
-# Windows: .venv\\Scripts\\activate
-# macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt
-python app.py
+pytest -q
 ```
 
-Follow the setup instructions in the final version of this README after the database, configuration and frontend are implemented.
+GitHub Actions runs this test suite on pushes to `main` and pull requests.
 
 ## Team workflow
 
-1. Create a separate branch for each contributor's task.
-2. Commit small, meaningful changes.
-3. Open pull requests into `main`.
-4. Review and test changes before merging.
-5. Keep the D2 design, implementation, test evidence and D3 demonstration consistent.
+Use one branch per contributor, make focused commits, and open pull requests into `main`. Review and test changes before merging. Keep the implementation, database, test evidence and D3 demonstration aligned.
 
-## Submission checklist
+## Current implementation status
+
+This is an in-progress implementation, not a claim that every D3 requirement is complete. The group still needs to add and verify representative quiz data, complete the administrator interface, expand testing (including Bruno API evidence, security, usability, reliability and performance), and document actual test outcomes. Record screenshots and actual Pass/Fail results only after running the tests.
+
+## Submission preparation
 
 - [ ] Complete source code and client-side artefacts
 - [ ] Database creation/initialisation scripts
-- [ ] Automated and manual test evidence
-- [ ] README with verified installation and run instructions
-- [ ] Evaluation against the D2 requirements and design
+- [ ] Automated tests and Bruno test evidence
+- [ ] Verified README and reproducible setup
+- [ ] Evaluation against D2 requirements and design
 - [ ] Video demonstration and individual contribution evidence
 - [ ] AI-use acknowledgement where applicable
