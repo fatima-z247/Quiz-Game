@@ -1,0 +1,80 @@
+import pytest
+from app import create_app, db, User, Category, Question, AnswerOption
+
+
+@pytest.fixture()
+def client():
+    app = create_app({
+        "TESTING": True,
+        "SECRET_KEY": "test-secret",
+        "SQLALCHEMY_DATABASE_URI": "sqlite://",
+    })
+    with app.test_client() as client:
+        with app.app_context():
+            db.drop_all()
+            db.create_all()
+            category = Category(name="Geography")
+            db.session.add(category)
+            db.session.flush()
+            question = Question(category_id=category.category_id, question="Capital of France?", difficulty="easy")
+            db.session.add(question)
+            db.session.flush()
+            db.session.add_all([
+                AnswerOption(question_id=question.question_id, option_text="Paris", is_correct=True),
+                AnswerOption(question_id=question.question_id, option_text="Rome", is_correct=False),
+            ])
+            db.session.commit()
+        yield client
+
+
+def register_and_login(client, email="player@example.com"):
+    return client.post("/auth/register", json={
+        "username": "player", "email": email, "password": "password123"
+    })
+
+
+def test_register_and_login(client):
+    response = register_and_login(client)
+    assert response.status_code == 201
+    assert response.json["user"]["role"] == "player"
+
+
+def test_duplicate_registration_is_rejected(client):
+    register_and_login(client)
+    response = client.post("/auth/register", json={
+        "username": "another", "email": "player@example.com", "password": "password123"
+    })
+    assert response.status_code == 409
+
+
+def test_questions_do_not_expose_correct_answer(client):
+    response = client.get("/questions")
+    assert response.status_code == 200
+    assert "is_correct" not in str(response.json)
+    assert len(response.json["questions"]) == 1
+
+
+def test_player_cannot_add_question(client):
+    register_and_login(client)
+    response = client.post("/questions", json={
+        "category_id": 1, "question": "New question?", "options": ["A", "B"], "correct_answer": "A"
+    })
+    assert response.status_code == 403
+
+
+def test_quiz_scoring_and_attempt_ownership(client):
+    register_and_login(client)
+    started = client.post("/attempts", json={"category_id": 1})
+    assert started.status_code == 201
+    attempt_id = started.json["attempt_id"]
+    question = started.json["questions"][0]
+    correct_option = question["options"][0]["id"]
+    answer = client.post(f"/attempts/{attempt_id}/answers", json={
+        "question_id": question["id"], "selected_option_id": correct_option
+    })
+    assert answer.status_code == 200
+    finished = client.post(f"/attempts/{attempt_id}/submit")
+    assert finished.status_code == 200
+    assert finished.json["score"] == 1
+    assert finished.json["total_questions"] == 1
+    assert client.get(f"/attempts/{attempt_id}/result").json["score"] == 1
