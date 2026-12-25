@@ -56,7 +56,7 @@ Before deployment, set a strong random `SECRET_KEY`, use HTTPS, set secure cooki
 
 ## 4. Implementation and demonstration evidence
 
-Add genuine screenshots with captions and dates. Recommended evidence:
+Add genuine screenshots with captions and dates. The automated CI result above is verified for the recorded commit; the manual evidence items below still need to be produced by the group. Recommended evidence:
 1. Registration page and successful account creation.
 2. Login and invalid-login handling.
 3. Category selection and quiz question.
@@ -74,9 +74,10 @@ For each screenshot, explain which requirement it demonstrates. Do not include r
 
 Automated tests are in `tests/test_app.py` and are run by GitHub Actions using `python -m pytest -q`. Record the latest successful workflow link and commit SHA here:
 
-- Workflow URL: [insert actual run URL]
-- Commit tested: [insert SHA]
-- Automated result: [insert actual pass/fail summary]
+- Workflow URL: https://github.com/fatima-z247/Quiz-Game/actions/runs/51830370561
+- Commit tested: `ba768d004c4625d1f89f792325b4ddf5fc004333`
+- Automated result: **14 passed** (GitHub Actions, Python 3.12, `python -m pytest -q`).
+- Scope: automated application tests in `tests/test_app.py`. This is not a substitute for manual browser, Bruno, performance or usability evidence.
 
 Manual tests must be performed by the team. Use `docs/TEST_EVIDENCE.md` and the Bruno requests in `bruno/`. Cover happy paths, invalid input, access control, database integrity, browser usability, reliability and performance. Include expected result, actual result, tester, date, and evidence filename for every test.
 
