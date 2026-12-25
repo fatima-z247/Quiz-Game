@@ -61,14 +61,18 @@ async function loadAdminDashboard() {
 }
 $("#login-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.currentTarget));
-  try { const result = await api("/auth/login", {method:"POST", body:JSON.stringify(data)}); e.currentTarget.reset(); message(""); await showGame(result.user); }
+  // Save the form element before awaiting: event.currentTarget is only reliable during event dispatch.
+  const formElement = e.currentTarget;
+  const data = Object.fromEntries(new FormData(formElement));
+  try { const result = await api("/auth/login", {method:"POST", body:JSON.stringify(data)}); formElement.reset(); message(""); await showGame(result.user); }
   catch (err) { message(err.message); }
 });
 $("#register-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.currentTarget));
-  try { const result = await api("/auth/register", {method:"POST", body:JSON.stringify(data)}); e.currentTarget.reset(); message(""); await showGame(result.user); }
+  // Keep a reference to the form because the request below is asynchronous.
+  const formElement = e.currentTarget;
+  const data = Object.fromEntries(new FormData(formElement));
+  try { const result = await api("/auth/register", {method:"POST", body:JSON.stringify(data)}); formElement.reset(); message(""); await showGame(result.user); }
   catch (err) { message(err.message); }
 });
 $("#logout").addEventListener("click", async () => {
@@ -107,15 +111,19 @@ $("#next").addEventListener("click", async () => {
 });
 $("#category-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.currentTarget));
+  // Store the form reference before awaiting the API request.
+  const formElement = e.currentTarget;
+  const data = Object.fromEntries(new FormData(formElement));
   try {
     await api("/categories", {method:"POST", body:JSON.stringify(data)});
-    e.currentTarget.reset(); await loadCategories(); await loadAdminDashboard(); adminMessage("Category added.");
+    formElement.reset(); await loadCategories(); await loadAdminDashboard(); adminMessage("Category added.");
   } catch (err) { adminMessage(err.message, true); }
 });
 $("#question-form").addEventListener("submit", async e => {
   e.preventDefault();
-  const form = new FormData(e.currentTarget);
+  // Keep the HTML form separately from FormData so it can be reset after the request.
+  const formElement = e.currentTarget;
+  const form = new FormData(formElement);
   const data = {
     category_id: Number(form.get("category_id")),
     question: form.get("question"),
@@ -125,7 +133,7 @@ $("#question-form").addEventListener("submit", async e => {
   };
   try {
     await api("/questions", {method:"POST", body:JSON.stringify(data)});
-    e.currentTarget.reset(); await loadAdminDashboard(); adminMessage("Question added.");
+    formElement.reset(); await loadAdminDashboard(); adminMessage("Question added.");
   } catch (err) { adminMessage(err.message, true); }
 });
 $("#admin-questions").addEventListener("click", async e => {
