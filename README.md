@@ -93,6 +93,10 @@ pytest -q
 
 GitHub Actions runs this test suite on pushes to `main` and pull requests.
 
+## Learn the code
+
+- [Beginner-friendly file-by-file code walkthrough](docs/CODE_WALKTHROUGH.md) — explains the architecture, backend routes, JavaScript, HTML, CSS, database, tests and GitHub Actions.
+
 ## Project documentation and evidence
 
 - [D3 implementation and evaluation report draft](docs/D3_IMPLEMENTATION_AND_EVALUATION.md)
