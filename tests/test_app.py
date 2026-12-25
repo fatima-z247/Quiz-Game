@@ -155,3 +155,34 @@ def test_attempt_total_is_snapshotted_when_quiz_starts(client):
     with client.application.app_context():
         attempt = db.session.get(__import__("app").QuizAttempt, started.json["attempt_id"])
         assert attempt.total_questions == 1
+
+
+def test_suspended_user_cannot_log_in(client):
+    register_and_login(client)
+    with client.application.app_context():
+        user = User.query.filter_by(email="player@example.com").first()
+        user.is_suspended = True
+        db.session.commit()
+    client.post("/auth/logout")
+    response = client.post("/auth/login", json={
+        "email": "player@example.com", "password": "password123"
+    })
+    assert response.status_code == 401
+
+
+def test_player_cannot_access_another_users_attempt(client):
+    register_and_login(client)
+    started = client.post("/attempts", json={"category_id": 1})
+    attempt_id = started.json["attempt_id"]
+    client.post("/auth/logout")
+    client.post("/auth/register", json={
+        "username": "second_player", "email": "second@example.com", "password": "password123"
+    })
+    response = client.get(f"/attempts/{attempt_id}/result")
+    assert response.status_code == 404
+
+
+def test_duplicate_category_name_is_rejected_case_insensitively(client):
+    create_admin_and_login(client)
+    response = client.post("/categories", json={"name": "geography"})
+    assert response.status_code == 409
