@@ -1,0 +1,13 @@
+meta {
+  name: Finish quiz
+  type: http
+  seq: 13
+}
+post {
+  url: {{baseUrl}}/attempts/{{attemptId}}/submit
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
