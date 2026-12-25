@@ -78,3 +78,49 @@ def test_quiz_scoring_and_attempt_ownership(client):
     assert finished.json["score"] == 1
     assert finished.json["total_questions"] == 1
     assert client.get(f"/attempts/{attempt_id}/result").json["score"] == 1
+
+
+def create_admin_and_login(client):
+    with client.application.app_context():
+        admin = User(
+            username="admin",
+            email="admin@example.com",
+            password_hash="not-used",
+            role="admin",
+        )
+        db.session.add(admin)
+        db.session.commit()
+    with client.session_transaction() as session:
+        session["_user_id"] = "2"
+        session["_fresh"] = True
+
+
+def test_admin_question_list_includes_correct_answer_but_public_does_not(client):
+    create_admin_and_login(client)
+    response = client.get("/admin/questions")
+    assert response.status_code == 200
+    assert response.json["questions"][0]["options"][0]["is_correct"] is True
+    public = client.get("/questions")
+    assert public.status_code == 200
+    assert "is_correct" not in str(public.json)
+
+
+def test_admin_can_create_category_and_question(client):
+    create_admin_and_login(client)
+    category = client.post("/categories", json={"name": "Science"})
+    assert category.status_code == 201
+    question = client.post("/questions", json={
+        "category_id": category.json["category"]["category_id"],
+        "question": "Which planet is known as the Red Planet?",
+        "options": ["Earth", "Mars", "Venus", "Jupiter"],
+        "correct_answer": 1,
+        "difficulty": "easy",
+    })
+    assert question.status_code == 201
+    assert question.json["question"]["question"].startswith("Which planet")
+
+
+def test_admin_routes_require_admin_role(client):
+    register_and_login(client)
+    assert client.get("/admin/questions").status_code == 403
+    assert client.get("/admin/users").status_code == 403
