@@ -186,3 +186,26 @@ def test_duplicate_category_name_is_rejected_case_insensitively(client):
     create_admin_and_login(client)
     response = client.post("/categories", json={"name": "geography"})
     assert response.status_code == 409
+
+
+def test_registration_rejects_invalid_email_and_long_username(client):
+    invalid_email = client.post("/auth/register", json={
+        "username": "valid_name", "email": "not-an-email", "password": "password123"
+    })
+    assert invalid_email.status_code == 400
+    long_username = client.post("/auth/register", json={
+        "username": "x" * 51, "email": "long@example.test", "password": "password123"
+    })
+    assert long_username.status_code == 400
+
+
+def test_question_rejects_duplicate_options(client):
+    create_admin_and_login(client)
+    response = client.post("/questions", json={
+        "category_id": 1,
+        "question": "A test question?",
+        "options": ["Same", "Same"],
+        "correct_answer": 0,
+        "difficulty": "easy",
+    })
+    assert response.status_code == 400
