@@ -1,0 +1,13 @@
+meta {
+  name: Admin question bank
+  type: http
+  seq: 9
+}
+get {
+  url: {{baseUrl}}/admin/questions
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
