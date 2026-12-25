@@ -223,7 +223,7 @@ def create_app(test_config=None):
         question_text = str(data.get("question", "")).strip()
         options = data.get("options")
         correct_answer = data.get("correct_answer")
-        if not isinstance(category_id, int) or not Category.query.get(category_id):
+        if not isinstance(category_id, int) or not db.session.get(Category, category_id):
             return None, "A valid category_id is required."
         if not question_text:
             return None, "Question text is required."
