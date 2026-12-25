@@ -1,0 +1,13 @@
+meta {
+  name: List categories
+  type: http
+  seq: 4
+}
+get {
+  url: {{baseUrl}}/categories
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
