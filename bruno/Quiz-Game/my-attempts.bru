@@ -1,0 +1,13 @@
+meta {
+  name: My attempt history
+  type: http
+  seq: 14
+}
+get {
+  url: {{baseUrl}}/attempts
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
