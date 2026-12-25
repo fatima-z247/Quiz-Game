@@ -1,0 +1,13 @@
+meta {
+  name: List active questions
+  type: http
+  seq: 5
+}
+get {
+  url: {{baseUrl}}/questions
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
