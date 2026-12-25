@@ -189,6 +189,24 @@ def create_app(test_config=None):
             return error("Question not found."), 404
         return jsonify({"question": public_question(question)})
 
+    @app.get("/admin/questions")
+    @admin_required
+    def admin_questions():
+        questions = Question.query.order_by(Question.question_id.desc()).all()
+        return jsonify({"questions": [{
+            "id": q.question_id,
+            "category_id": q.category_id,
+            "category_name": q.category.name,
+            "question": q.question,
+            "difficulty": q.difficulty,
+            "is_active": q.is_active,
+            "options": [{
+                "id": option.option_id,
+                "option": option.option_text,
+                "is_correct": option.is_correct,
+            } for option in q.options],
+        } for q in questions]})
+
     def validate_question_payload(data):
         if not data:
             return None, "JSON request body is required."
