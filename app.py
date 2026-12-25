@@ -235,7 +235,7 @@ def create_app(test_config=None):
             return None, "difficulty must be easy, medium or hard."
         if (not isinstance(options, list) or len(options) < 2
                 or any(not str(x).strip() or len(str(x)) > 500 for x in options)
-                or len({str(x).strip().casefold() for x in options}) != len(options):
+                or len({str(x).strip().casefold() for x in options}) != len(options)):
             return None, "Provide at least two unique, non-empty options of at most 500 characters each."
         if isinstance(correct_answer, int):
             if correct_answer < 0 or correct_answer >= len(options):
