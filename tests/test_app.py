@@ -1,5 +1,6 @@
 import pytest
 from app import create_app, db, User, Category, Question, AnswerOption
+from werkzeug.security import generate_password_hash
 
 
 @pytest.fixture()
@@ -85,15 +86,16 @@ def create_admin_and_login(client):
         admin = User(
             username="admin",
             email="admin@example.com",
-            password_hash="not-used",
+            password_hash=generate_password_hash("adminpassword"),
             role="admin",
         )
         db.session.add(admin)
         db.session.commit()
-        admin_id = admin.user_id
-    with client.session_transaction() as session:
-        session["_user_id"] = str(admin_id)
-        session["_fresh"] = True
+    response = client.post("/auth/login", json={
+        "email": "admin@example.com",
+        "password": "adminpassword",
+    })
+    assert response.status_code == 200
 
 
 def test_admin_question_list_includes_correct_answer_but_public_does_not(client):
