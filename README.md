@@ -45,7 +45,7 @@ Requires Python 3.10 or newer.
    ```bash
    flask --app app init-db
    flask --app app create-admin
-flask --app app seed-demo-data
+   flask --app app seed-demo-data
    ```
 
 6. Start the development server:
@@ -77,6 +77,7 @@ The seed command adds example questions in Geography, Sports, History and Scienc
 | GET | `/attempts/{id}/result` | Attempt owner | Retrieve result |
 | GET | `/attempts` | Player | Previous attempts |
 | GET | `/leaderboard` | Public | Top player scores |
+| GET | `/admin/questions` | Admin | View question bank and protected answer key |
 | GET/PATCH/DELETE | `/admin/users` and `/admin/users/{id}` | Admin | View and manage users |
 | GET | `/admin/attempts` | Admin | View player results |
 
@@ -98,7 +99,7 @@ Use one branch per contributor, make focused commits, and open pull requests int
 
 ## Current implementation status
 
-This is an in-progress implementation, not a claim that every D3 requirement is complete. The group still needs to add and verify representative quiz data, expand testing (including Bruno API evidence, security, usability, reliability and performance), and document actual test outcomes. Record screenshots and actual Pass/Fail results only after running the tests.
+This is an in-progress implementation. GitHub Actions runs the automated pytest suite. The team must still perform and record manual browser, Bruno API, security, usability, reliability and performance tests. Do not claim a manual test passed until a team member has run it and captured evidence.
 
 ## Submission preparation
 
