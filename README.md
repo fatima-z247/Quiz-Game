@@ -56,7 +56,7 @@ Requires Python 3.10 or newer.
 
 7. Open http://127.0.0.1:5000.
 
-The seed command adds example questions in Geography, Sports, History and Science so the team can try the quiz straight away. The administrator dashboard is available after signing in with an administrator account. It supports adding categories and questions, viewing the protected answer key, archiving questions, suspending/restoring player accounts and reviewing quiz attempts. Players see only the player area; correct answers remain hidden from player-facing endpoints.
+The seed command adds 20 example questions across Geography, Sports, History and Science so the team can try the quiz straight away. The administrator dashboard is available after signing in with an administrator account. It supports adding and editing categories and questions, viewing the protected answer key, archiving questions, suspending/restoring/deleting player accounts and reviewing quiz attempts. Players see only the player area; correct answers remain hidden from player-facing endpoints.
 
 ## API overview
 
