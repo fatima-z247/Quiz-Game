@@ -258,7 +258,7 @@ def create_app(test_config=None):
             return error("Question not found."), 404
         values, problem = validate_question_payload(json_body())
         if problem:
-            return error(problem, 400)
+            return error(problem), 400
         category_id, question_text, options, correct_index, difficulty = values
         has_history = AttemptAnswer.query.filter_by(question_id=question_id).first() is not None
         if has_history:
@@ -429,7 +429,12 @@ def create_app(test_config=None):
     @admin_required
     def admin_attempts():
         attempts = QuizAttempt.query.order_by(QuizAttempt.started_at.desc()).all()
-        return jsonify({"attempts": [a.public_dict() for a in attempts]})
+        return jsonify({"attempts": [{
+            **a.public_dict(),
+            "user_id": a.user_id,
+            "username": a.user.username,
+            "category_name": a.category.name,
+        } for a in attempts]})
 
     @app.cli.command("seed-demo-data")
     def seed_demo_data_command():
