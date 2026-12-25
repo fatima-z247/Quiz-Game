@@ -452,18 +452,30 @@ def create_app(test_config=None):
             "Geography": [
                 ("What is the capital of France?", ["Paris", "Rome", "Madrid", "Lisbon"], "Paris", "easy"),
                 ("Which is the largest ocean on Earth?", ["Atlantic", "Indian", "Pacific", "Arctic"], "Pacific", "easy"),
+                ("What is the capital city of Japan?", ["Seoul", "Tokyo", "Beijing", "Bangkok"], "Tokyo", "easy"),
+                ("How many continents are commonly recognised on Earth?", ["Five", "Six", "Seven", "Eight"], "Seven", "easy"),
+                ("Which country is home to the city of Petra?", ["Egypt", "Jordan", "Greece", "Turkey"], "Jordan", "medium"),
             ],
             "Sports": [
                 ("How many players does a football team have on the pitch?", ["9", "10", "11", "12"], "11", "medium"),
                 ("In which sport is Wimbledon a major tournament?", ["Cricket", "Tennis", "Golf", "Rugby"], "Tennis", "easy"),
+                ("How many points is a free throw worth in basketball?", ["One", "Two", "Three", "Four"], "One", "easy"),
+                ("The Tour de France is associated with which sport?", ["Running", "Cycling", "Swimming", "Rowing"], "Cycling", "easy"),
+                ("How many stumps are used at one end of a cricket pitch?", ["Two", "Three", "Four", "Six"], "Three", "medium"),
             ],
             "History": [
                 ("Which ancient civilisation built the pyramids at Giza?", ["Romans", "Ancient Egyptians", "Greeks", "Persians"], "Ancient Egyptians", "easy"),
                 ("In which year did the Second World War end?", ["1943", "1944", "1945", "1946"], "1945", "medium"),
+                ("Who was the first person to walk on the Moon?", ["Yuri Gagarin", "Neil Armstrong", "Buzz Aldrin", "John Glenn"], "Neil Armstrong", "easy"),
+                ("In which year was the Magna Carta sealed?", ["1066", "1215", "1492", "1666"], "1215", "hard"),
+                ("Which city was the centre of the ancient Roman Empire?", ["Athens", "Rome", "Alexandria", "Carthage"], "Rome", "easy"),
             ],
             "Science": [
                 ("Which planet is known as the Red Planet?", ["Venus", "Mars", "Jupiter", "Mercury"], "Mars", "easy"),
                 ("What gas do plants absorb from the atmosphere?", ["Oxygen", "Nitrogen", "Carbon dioxide", "Hydrogen"], "Carbon dioxide", "medium"),
+                ("What is the chemical formula for water?", ["CO2", "H2O", "O2", "NaCl"], "H2O", "easy"),
+                ("At what temperature does pure water boil at sea level?", ["0°C", "50°C", "100°C", "150°C"], "100°C", "easy"),
+                ("Which molecule carries genetic instructions in living organisms?", ["DNA", "Glucose", "Starch", "Chlorophyll"], "DNA", "medium"),
             ],
         }
         created = 0
