@@ -1,6 +1,8 @@
+// Short helper for finding an element by its CSS selector.
 const $ = (selector) => document.querySelector(selector);
 let questions = [], current = 0, attemptId = null, signedInUser = null;
 
+// Send requests to the Flask API and turn server errors into readable messages.
 async function api(url, options = {}) {
   const response = await fetch(url, {
     credentials: "same-origin",
@@ -16,6 +18,7 @@ function adminMessage(text, isError = false) {
   $("#admin-message").textContent = text;
   $("#admin-message").classList.toggle("error", isError);
 }
+// Escape text before inserting it into HTML, so user content cannot become markup.
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
@@ -44,6 +47,7 @@ async function loadBoard() {
   const data = await api("/leaderboard");
   $("#leaderboard").innerHTML = data.leaderboard.map(x => `<li>${escapeHtml(x.username)} — ${x.total_score} points</li>`).join("") || "<li>No scores yet.</li>";
 }
+// Load the admin-only lists together so the dashboard refreshes as one view.
 async function loadAdminDashboard() {
   try {
     const [questionData, userData, attemptData, categoryData] = await Promise.all([
@@ -86,6 +90,7 @@ $("#start").addEventListener("click", async () => {
     $("#result").hidden = true; $("#quiz").hidden = false; renderQuestion();
   } catch (err) { alert(err.message); }
 });
+// Display the current question and its answer choices.
 function renderQuestion() {
   const q = questions[current];
   $("#progress").textContent = `QUESTION ${current + 1} OF ${questions.length}`;
@@ -93,6 +98,7 @@ function renderQuestion() {
   $("#options").innerHTML = q.options.map(o => `<label class="option"><input type="radio" name="answer" value="${o.id}"> ${escapeHtml(o.option)}</label>`).join("");
   $("#next").textContent = current === questions.length - 1 ? "Finish quiz" : "Submit answer";
 }
+// Save the selected answer; the server checks it and calculates the final score.
 $("#next").addEventListener("click", async () => {
   const chosen = document.querySelector('input[name="answer"]:checked');
   if (!chosen) { alert("Please select an answer."); return; }
