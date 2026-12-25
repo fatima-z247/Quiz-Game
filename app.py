@@ -1,3 +1,4 @@
+# Read environment settings, such as the secret key and database location.
 import os
 from dotenv import load_dotenv
 load_dotenv()
@@ -5,23 +6,29 @@ load_dotenv()
 from datetime import datetime, timezone
 from functools import wraps
 
+# Flask handles routes, incoming requests, JSON responses and HTML pages.
 from flask import Flask, jsonify, request, render_template
+# SQLAlchemy lets us work with database tables through Python classes.
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import (
     LoginManager, UserMixin, current_user, login_user, logout_user, login_required
 )
 from sqlalchemy import func
+# Store password hashes, never users' plain-text passwords.
 from werkzeug.security import generate_password_hash, check_password_hash
 
+# Extensions are connected to the Flask app inside create_app().
 db = SQLAlchemy()
 login_manager = LoginManager()
 
 
+# Application factory: creates the Flask app; tests can pass their own config.
 def create_app(test_config=None):
     app = Flask(__name__)
     configured_secret = os.environ.get("SECRET_KEY")
     if not test_config and os.environ.get("FLASK_ENV") == "production" and not configured_secret:
         raise RuntimeError("SECRET_KEY must be set when FLASK_ENV=production.")
+    # Central settings for sessions, database access and request-size limits.
     app.config.update(
         SECRET_KEY=configured_secret or "dev-only-change-this-secret",
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", "sqlite:///quiz_game.db"),
@@ -34,10 +41,12 @@ def create_app(test_config=None):
     if test_config:
         app.config.update(test_config)
 
+    # Attach the database and login extensions to this Flask application.
     db.init_app(app)
     login_manager.init_app(app)
     login_manager.login_view = None
 
+    # Flask-Login uses the saved user ID to reload the user from the database.
     @login_manager.user_loader
     def load_user(user_id):
         return db.session.get(User, int(user_id))
@@ -45,6 +54,7 @@ def create_app(test_config=None):
     def error(message):
         return jsonify({"error": message})
 
+    # Protect routes that require both a login and the administrator role.
     def admin_required(fn):
         @wraps(fn)
         @login_required
@@ -54,10 +64,12 @@ def create_app(test_config=None):
             return fn(*args, **kwargs)
         return wrapper
 
+    # Read a JSON object from the request; return None for missing or invalid JSON.
     def json_body():
         data = request.get_json(silent=True)
         return data if isinstance(data, dict) else None
 
+    # Build a player-facing question response without revealing correct answers.
     def public_question(question):
         return {
             "id": question.question_id,
@@ -78,7 +90,7 @@ def create_app(test_config=None):
     def health():
         return jsonify({"status": "ok"})
 
-    # Authentication
+    # Authentication: register, log in, log out and identify the current user.
     @app.post("/auth/register")
     def register():
         data = json_body()
@@ -87,6 +99,7 @@ def create_app(test_config=None):
         username = str(data.get("username", "")).strip()
         email = str(data.get("email", "")).strip().lower()
         password = str(data.get("password", ""))
+        # Check the submitted details before creating an account.
         email_domain = email.split("@", 1)[1] if email.count("@") == 1 else ""
         if (not username or len(username) > 50 or len(email) > 100
                 or not email_domain or "." not in email_domain
@@ -99,6 +112,7 @@ def create_app(test_config=None):
         user = User(
             username=username,
             email=email,
+            # Hash the password before storing it in the users table.
             password_hash=generate_password_hash(password),
             role="player",
         )
@@ -131,7 +145,7 @@ def create_app(test_config=None):
     def me():
         return jsonify({"user": current_user.public_dict()})
 
-    # Categories
+    # Category endpoints: list, create, edit and delete categories.
     @app.get("/categories")
     def list_categories():
         categories = Category.query.order_by(Category.name.asc()).all()
@@ -181,7 +195,7 @@ def create_app(test_config=None):
         db.session.commit()
         return jsonify({"message": "Category deleted successfully."})
 
-    # Questions: correct answers are never returned by player retrieval routes.
+    # Question endpoints: public responses hide correct answers; admin responses can show them.
     @app.get("/questions")
     def list_questions():
         query = Question.query.filter_by(is_active=True)
@@ -219,6 +233,7 @@ def create_app(test_config=None):
             } for option in q.options],
         } for q in questions]})
 
+    # Shared validation for questions created or edited by an administrator.
     def validate_question_payload(data):
         if not data:
             return None, "JSON request body is required."
@@ -308,7 +323,7 @@ def create_app(test_config=None):
         db.session.commit()
         return jsonify({"message": "Question deleted successfully."})
 
-    # Quiz attempts and scoring
+    # Quiz attempts: start a quiz, save answers, submit and view results.
     @app.post("/attempts")
     @login_required
     def start_attempt():
@@ -363,6 +378,7 @@ def create_app(test_config=None):
         if attempt.completed_at:
             return error("This quiz attempt has already been submitted."), 409
         answers = AttemptAnswer.query.filter_by(attempt_id=attempt_id).all()
+        # Calculate the score on the server using the saved answer records.
         attempt.score = sum(1 for answer in answers if answer.is_correct)
         attempt.completed_at = datetime.now(timezone.utc)
         db.session.commit()
@@ -405,7 +421,7 @@ def create_app(test_config=None):
             for username, total_score in rows
         ]})
 
-    # Administrator user and result management
+    # Admin endpoints for managing users and reviewing quiz attempts.
     @app.get("/admin/users")
     @admin_required
     def admin_users():
@@ -451,6 +467,7 @@ def create_app(test_config=None):
             "category_name": a.category.name,
         } for a in attempts]})
 
+    # Terminal command that adds the four demo categories and sample questions.
     @app.cli.command("seed-demo-data")
     def seed_demo_data_command():
         sample_data = {
@@ -510,11 +527,13 @@ def create_app(test_config=None):
         db.session.commit()
         print(f"Demo data ready. Added {created} question(s).")
 
+    # Terminal command that creates database tables from the models below.
     @app.cli.command("init-db")
     def init_db_command():
         db.create_all()
         print("Database tables created.")
 
+    # Terminal command for creating an administrator account securely.
     @app.cli.command("create-admin")
     def create_admin_command():
         import click
@@ -535,12 +554,15 @@ def create_app(test_config=None):
         db.session.commit()
         print("Administrator account created.")
 
+    # Create any missing tables while the Flask application context is active.
     with app.app_context():
         db.create_all()
 
     return app
 
 
+# Database models: each class below represents a table.
+# UserMixin provides the login methods expected by Flask-Login.
 class User(UserMixin, db.Model):
     __tablename__ = "users"
     user_id = db.Column(db.Integer, primary_key=True)
@@ -550,6 +572,7 @@ class User(UserMixin, db.Model):
     role = db.Column(db.String(20), nullable=False, default="player")
     is_suspended = db.Column(db.Boolean, nullable=False, default=False)
     created_at = db.Column(db.DateTime, nullable=False, default=lambda: datetime.now(timezone.utc))
+    # One user can have many attempts; deleting the user also deletes those attempts.
     attempts = db.relationship("QuizAttempt", backref="user", cascade="all, delete-orphan")
 
     def get_id(self):
@@ -563,6 +586,7 @@ class User(UserMixin, db.Model):
         }
 
 
+# A category groups related questions, such as Geography or Science.
 class Category(db.Model):
     __tablename__ = "categories"
     category_id = db.Column(db.Integer, primary_key=True)
@@ -574,6 +598,7 @@ class Category(db.Model):
         return {"category_id": self.category_id, "name": self.name, "description": self.description}
 
 
+# Each question belongs to a category and can have several answer options.
 class Question(db.Model):
     __tablename__ = "questions"
     question_id = db.Column(db.Integer, primary_key=True)
@@ -584,6 +609,7 @@ class Question(db.Model):
     options = db.relationship("AnswerOption", backref="question", cascade="all, delete-orphan", order_by="AnswerOption.option_id")
 
 
+# Stores one multiple-choice option and whether it is correct.
 class AnswerOption(db.Model):
     __tablename__ = "answer_options"
     option_id = db.Column(db.Integer, primary_key=True)
@@ -592,6 +618,7 @@ class AnswerOption(db.Model):
     is_correct = db.Column(db.Boolean, nullable=False, default=False)
 
 
+# Records one user's quiz session, score and completion time.
 class QuizAttempt(db.Model):
     __tablename__ = "quiz_attempts"
     attempt_id = db.Column(db.Integer, primary_key=True)
@@ -612,6 +639,7 @@ class QuizAttempt(db.Model):
         }
 
 
+# Records the option selected for a question in a particular attempt.
 class AttemptAnswer(db.Model):
     __tablename__ = "attempt_answers"
     attempt_answer_id = db.Column(db.Integer, primary_key=True)
@@ -619,10 +647,13 @@ class AttemptAnswer(db.Model):
     question_id = db.Column(db.Integer, db.ForeignKey("questions.question_id"), nullable=False)
     selected_option_id = db.Column(db.Integer, db.ForeignKey("answer_options.option_id"), nullable=False)
     is_correct = db.Column(db.Boolean, nullable=False, default=False)
+    # Prevents duplicate answers to the same question in one attempt.
     __table_args__ = (db.UniqueConstraint("attempt_id", "question_id", name="uq_attempt_question"),)
 
 
+# Create the Flask application when this module is imported or run.
 app = create_app()
 
+# Start the development server only when app.py is run directly.
 if __name__ == "__main__":
     app.run(debug=os.environ.get("FLASK_DEBUG") == "1")
