@@ -93,6 +93,17 @@ pytest -q
 
 GitHub Actions runs this test suite on pushes to `main` and pull requests.
 
+## Project documentation and evidence
+
+- [D3 implementation and evaluation report draft](docs/D3_IMPLEMENTATION_AND_EVALUATION.md)
+- [Manual test evidence register](docs/TEST_EVIDENCE.md)
+- [Team contribution record](docs/TEAM_CONTRIBUTIONS.md)
+- [D3 video run sheet](docs/DEMO_SCRIPT.md)
+- [AI-use acknowledgement](AI_USAGE.md)
+- [Bruno API collection](bruno/Quiz-Game/)
+
+The report and evidence templates contain placeholders where the team must add genuine results, screenshots, student IDs, dates and individual contribution records.
+
 ## Team workflow
 
 Use one branch per contributor, make focused commits, and open pull requests into `main`. Review and test changes before merging. Keep the implementation, database, test evidence and D3 demonstration aligned.
