@@ -1,0 +1,17 @@
+meta {
+  name: Admin create category
+  type: http
+  seq: 15
+}
+post {
+  url: {{baseUrl}}/categories
+  body: json
+  auth: none
+}
+body:json {
+  name: API test category
+  description: Created using the Bruno API collection
+}
+assert {
+  res.status: 201
+}
