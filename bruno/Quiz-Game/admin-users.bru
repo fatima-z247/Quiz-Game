@@ -1,0 +1,13 @@
+meta {
+  name: Admin users
+  type: http
+  seq: 10
+}
+get {
+  url: {{baseUrl}}/admin/users
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
