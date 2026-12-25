@@ -1,0 +1,18 @@
+meta {
+  name: Register player
+  type: http
+  seq: 2
+}
+post {
+  url: {{baseUrl}}/auth/register
+  body: json
+  auth: none
+}
+body:json {
+  username: quiz_player_01
+  email: quiz_player_01@example.test
+  password: ChangeThisPassword123
+}
+assert {
+  res.status: 201
+}
