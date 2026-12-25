@@ -90,8 +90,9 @@ def create_admin_and_login(client):
         )
         db.session.add(admin)
         db.session.commit()
+        admin_id = admin.user_id
     with client.session_transaction() as session:
-        session["_user_id"] = "2"
+        session["_user_id"] = str(admin_id)
         session["_fresh"] = True
 
 
