@@ -3,29 +3,89 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Play a general knowledge quiz, track scores and compete on the leaderboard.">
   <title>General Knowledge Quiz Game</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <main class="shell">
-    <header><p class="eyebrow">GENERAL KNOWLEDGE</p><h1>Quiz Game</h1><p class="intro">Choose a topic, test what you know and track your score.</p></header>
+    <header>
+      <p class="eyebrow">GENERAL KNOWLEDGE</p>
+      <h1>Quiz Game</h1>
+      <p class="intro">Choose a topic, test what you know and track your score.</p>
+    </header>
+
     <section id="auth" class="panel">
       <h2>Sign in or create an account</h2>
       <div class="grid">
-        <form id="login-form"><h3>Log in</h3><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password" required><button>Log in</button></form>
-        <form id="register-form"><h3>Register</h3><input name="username" placeholder="Username" required><input name="email" type="email" placeholder="Email" required><input name="password" type="password" minlength="8" placeholder="Password (8+ characters)" required><button>Create account</button></form>
+        <form id="login-form">
+          <h3>Log in</h3>
+          <label>Email<input name="email" type="email" autocomplete="email" placeholder="Email" required></label>
+          <label>Password<input name="password" type="password" autocomplete="current-password" placeholder="Password" required></label>
+          <button>Log in</button>
+        </form>
+        <form id="register-form">
+          <h3>Register</h3>
+          <label>Username<input name="username" autocomplete="username" placeholder="Username" maxlength="50" required></label>
+          <label>Email<input name="email" type="email" autocomplete="email" placeholder="Email" required></label>
+          <label>Password<input name="password" type="password" autocomplete="new-password" minlength="8" placeholder="Password (8+ characters)" required></label>
+          <button>Create account</button>
+        </form>
       </div>
-      <p id="auth-message" class="message" role="status"></p>
+      <p id="auth-message" class="message" role="status" aria-live="polite"></p>
     </section>
+
     <section id="game" class="panel" hidden>
-      <div class="topline"><h2>Play a quiz</h2><button id="logout" class="secondary">Log out</button></div>
-      <label for="category">Choose a category</label><select id="category"></select><button id="start">Start quiz</button>
-      <div id="quiz" hidden><p id="progress" class="eyebrow"></p><h3 id="question"></h3><div id="options" class="options"></div><button id="next">Submit answer</button></div>
+      <div class="topline"><div><p class="eyebrow">PLAYER AREA</p><h2>Play a quiz</h2><p id="welcome" class="muted"></p></div><button id="logout" class="secondary">Log out</button></div>
+      <label for="category">Choose a category</label>
+      <select id="category"></select>
+      <button id="start">Start quiz</button>
+      <div id="quiz" class="quiz-area" hidden>
+        <p id="progress" class="eyebrow"></p>
+        <h3 id="question"></h3>
+        <div id="options" class="options"></div>
+        <button id="next">Submit answer</button>
+      </div>
       <div id="result" class="result" hidden></div>
       <h3>Your previous scores</h3><div id="history"></div>
     </section>
-    <section class="panel"><div class="topline"><h2>Leaderboard</h2><button id="refresh-board" class="secondary">Refresh</button></div><ol id="leaderboard"></ol></section>
-    <p class="footnote">Quiz scores are calculated by the server. Correct answers are not sent to the browser.</p>
+
+    <section id="admin" class="panel" hidden>
+      <div class="topline"><div><p class="eyebrow">RESTRICTED AREA</p><h2>Administrator dashboard</h2></div><button id="admin-refresh" class="secondary" type="button">Refresh dashboard</button></div>
+      <p class="muted">Only signed-in administrator accounts can access these management tools. Correct answers are shown only in this protected area.</p>
+      <div class="admin-grid">
+        <form id="category-form" class="admin-card">
+          <h3>Add a category</h3>
+          <label>Category name<input name="name" maxlength="50" required placeholder="e.g. Art and Literature"></label>
+          <label>Description<textarea name="description" rows="2" placeholder="Optional description"></textarea></label>
+          <button>Add category</button>
+        </form>
+        <form id="question-form" class="admin-card">
+          <h3>Add a question</h3>
+          <label>Category<select id="admin-category" name="category_id" required></select></label>
+          <label>Question<textarea name="question" rows="2" required placeholder="Write the question"></textarea></label>
+          <div class="grid option-fields">
+            <label>Option 1<input name="option1" required></label>
+            <label>Option 2<input name="option2" required></label>
+            <label>Option 3<input name="option3" required></label>
+            <label>Option 4<input name="option4" required></label>
+          </div>
+          <label>Correct answer<select name="correct_answer" required><option value="0">Option 1</option><option value="1">Option 2</option><option value="2">Option 3</option><option value="3">Option 4</option></select></label>
+          <label>Difficulty<select name="difficulty"><option value="easy">Easy</option><option value="medium" selected>Medium</option><option value="hard">Hard</option></select></label>
+          <button>Add question</button>
+        </form>
+      </div>
+      <div class="admin-section"><h3>Question bank</h3><div id="admin-questions" class="table-wrap"></div></div>
+      <div class="admin-section"><h3>Player accounts</h3><div id="admin-users" class="table-wrap"></div></div>
+      <div class="admin-section"><h3>Quiz attempts</h3><div id="admin-attempts" class="table-wrap"></div></div>
+      <p id="admin-message" class="message" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="panel">
+      <div class="topline"><h2>Leaderboard</h2><button id="refresh-board" class="secondary">Refresh</button></div>
+      <ol id="leaderboard"></ol>
+    </section>
+    <p class="footnote">Quiz scores are calculated by the server. Correct answers are not sent to the player interface.</p>
   </main>
   <script src="/static/app.js"></script>
 </body>
