@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
+  <!-- Main page wrapper keeps the quiz content centred and responsive. -->
   <main class="shell">
     <header>
       <p class="eyebrow">GENERAL KNOWLEDGE</p>
@@ -15,6 +16,7 @@
       <p class="intro">Choose a topic, test what you know and track your score.</p>
     </header>
 
+    <!-- Login and registration forms are shown before a player signs in. -->
     <section id="auth" class="panel">
       <h2>Sign in or create an account</h2>
       <div class="grid">
@@ -35,6 +37,7 @@
       <p id="auth-message" class="message" role="status" aria-live="polite"></p>
     </section>
 
+    <!-- Player area: category selection, quiz questions and score history. -->
     <section id="game" class="panel" hidden>
       <div class="topline"><div><p class="eyebrow">PLAYER AREA</p><h2>Play a quiz</h2><p id="welcome" class="muted"></p></div><button id="logout" class="secondary">Log out</button></div>
       <label for="category">Choose a category</label>
@@ -50,6 +53,7 @@
       <h3>Your previous scores</h3><div id="history"></div>
     </section>
 
+    <!-- Admin tools are revealed only for accounts with the admin role. -->
     <section id="admin" class="panel" hidden>
       <div class="topline"><div><p class="eyebrow">RESTRICTED AREA</p><h2>Administrator dashboard</h2></div><button id="admin-refresh" class="secondary" type="button">Refresh dashboard</button></div>
       <p class="muted">Only signed-in administrator accounts can access these management tools. Correct answers are shown only in this protected area.</p>
@@ -82,12 +86,14 @@
       <p id="admin-message" class="message" role="status" aria-live="polite"></p>
     </section>
 
+    <!-- Public leaderboard displays the highest quiz scores. -->
     <section class="panel">
       <div class="topline"><h2>Leaderboard</h2><button id="refresh-board" class="secondary">Refresh</button></div>
       <ol id="leaderboard"></ol>
     </section>
     <p class="footnote">Quiz scores are calculated by the server. Correct answers are not sent to the player interface.</p>
   </main>
+  <!-- JavaScript connects the forms and buttons to the Flask API. -->
   <script src="/static/app.js"></script>
 </body>
 </html>
