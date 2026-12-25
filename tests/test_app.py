@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash
 
 @pytest.fixture()
 def client():
+    # Build a fresh in-memory database for each test, so tests stay independent.
     app = create_app({
         "TESTING": True,
         "SECRET_KEY": "test-secret",
@@ -29,6 +30,7 @@ def client():
 
 
 def register_and_login(client, email="player@example.com"):
+    # Reuse this helper whenever a test needs a normal signed-in player.
     return client.post("/auth/register", json={
         "username": "player", "email": email, "password": "password123"
     })
@@ -49,6 +51,7 @@ def test_duplicate_registration_is_rejected(client):
 
 
 def test_questions_do_not_expose_correct_answer(client):
+    # Public question data must not reveal which option is correct.
     response = client.get("/questions")
     assert response.status_code == 200
     assert "is_correct" not in str(response.json)
@@ -64,6 +67,7 @@ def test_player_cannot_add_question(client):
 
 
 def test_quiz_scoring_and_attempt_ownership(client):
+    # Check the full quiz flow, including that the server returns the score.
     register_and_login(client)
     started = client.post("/attempts", json={"category_id": 1})
     assert started.status_code == 201
@@ -82,6 +86,7 @@ def test_quiz_scoring_and_attempt_ownership(client):
 
 
 def create_admin_and_login(client):
+    # Create an admin directly in the test database, then authenticate as that user.
     with client.application.app_context():
         admin = User(
             username="admin",
@@ -124,6 +129,7 @@ def test_admin_can_create_category_and_question(client):
 
 
 def test_admin_routes_require_admin_role(client):
+    # A regular player must be blocked from administrator-only endpoints.
     register_and_login(client)
     assert client.get("/admin/questions").status_code == 403
     assert client.get("/admin/users").status_code == 403
