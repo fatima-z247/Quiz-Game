@@ -1,0 +1,17 @@
+meta {
+  name: Submit answer
+  type: http
+  seq: 12
+}
+post {
+  url: {{baseUrl}}/attempts/{{attemptId}}/answers
+  body: json
+  auth: none
+}
+body:json {
+  question_id: {{questionId}}
+  selected_option_id: {{optionId}}
+}
+assert {
+  res.status: 200
+}
