@@ -74,9 +74,9 @@ For each screenshot, explain which requirement it demonstrates. Do not include r
 
 Automated tests are in `tests/test_app.py` and are run by GitHub Actions using `python -m pytest -q`. Record the latest successful workflow link and commit SHA here:
 
-- Workflow URL: https://github.com/fatima-z247/Quiz-Game/actions/runs/51830370561
-- Commit tested: `ba768d004c4625d1f89f792325b4ddf5fc004333`
-- Automated result: **14 passed** (GitHub Actions, Python 3.12, `python -m pytest -q`).
+- Workflow URL: https://github.com/fatima-z247/Quiz-Game/actions/runs/51830505886
+- Commit tested: `ef8d8e8473406c4470b0979534f3c0b9ac3e2d8f`
+- Automated result: **16 passed** (GitHub Actions, Python 3.12, `python -m pytest -q`).
 - Scope: automated application tests in `tests/test_app.py`. This is not a substitute for manual browser, Bruno, performance or usability evidence.
 
 Manual tests must be performed by the team. Use `docs/TEST_EVIDENCE.md` and the Bruno requests in `bruno/`. Cover happy paths, invalid input, access control, database integrity, browser usability, reliability and performance. Include expected result, actual result, tester, date, and evidence filename for every test.
