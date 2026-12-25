@@ -1,0 +1,13 @@
+meta {
+  name: Leaderboard
+  type: http
+  seq: 7
+}
+get {
+  url: {{baseUrl}}/leaderboard
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
