@@ -1,0 +1,16 @@
+meta {
+  name: Start quiz
+  type: http
+  seq: 11
+}
+post {
+  url: {{baseUrl}}/attempts
+  body: json
+  auth: none
+}
+body:json {
+  category_id: {{categoryId}}
+}
+assert {
+  res.status: 201
+}
