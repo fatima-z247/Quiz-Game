@@ -46,15 +46,16 @@ async function loadBoard() {
 }
 async function loadAdminDashboard() {
   try {
-    const [questionData, userData, attemptData] = await Promise.all([
-      api("/admin/questions"), api("/admin/users"), api("/admin/attempts")
+    const [questionData, userData, attemptData, categoryData] = await Promise.all([
+      api("/admin/questions"), api("/admin/users"), api("/admin/attempts"), api("/categories")
     ]);
     $("#admin-questions").innerHTML = questionData.questions.map(q => {
       const correct = q.options.findIndex(o => o.is_correct);
-      return `<article class="admin-row"><div><strong>#${q.id} · ${escapeHtml(q.question)}</strong><p>${escapeHtml(q.category_name)} · ${escapeHtml(q.difficulty)} · ${q.is_active ? "Active" : "Archived"}</p><small>Correct answer: ${escapeHtml(q.options[correct]?.option || "Not set")}</small></div><div class="row-actions">${q.is_active ? `<button class="danger" data-archive-question="${q.id}" type="button">Archive</button>` : ""}</div></article>`;
+      return `<article class="admin-row"><div><strong>#${q.id} · ${escapeHtml(q.question)}</strong><p>${escapeHtml(q.category_name)} · ${escapeHtml(q.difficulty)} · ${q.is_active ? "Active" : "Archived"}</p><small>Correct answer: ${escapeHtml(q.options[correct]?.option || "Not set")}</small></div><div class="row-actions">${q.is_active ? `<button class="secondary" data-edit-question="${q.id}" type="button">Edit</button><button class="danger" data-archive-question="${q.id}" type="button">Archive</button>` : ""}</div></article>`;
     }).join("") || "<p>No questions have been added.</p>";
-    $("#admin-users").innerHTML = userData.users.map(u => `<article class="admin-row"><div><strong>${escapeHtml(u.username)}</strong><p>${escapeHtml(u.email)} · ${escapeHtml(u.role)}</p></div><div class="row-actions"><span class="status">${u.is_suspended ? "Suspended" : "Active"}</span>${u.user_id !== signedInUser.user_id ? `<button class="secondary" data-suspend-user="${u.user_id}" data-suspended="${u.is_suspended}" type="button">${u.is_suspended ? "Restore" : "Suspend"}</button>` : "<small>Current account</small>"}</div></article>`).join("") || "<p>No accounts found.</p>";
-    $("#admin-attempts").innerHTML = attemptData.attempts.map(a => `<article class="admin-row"><div><strong>Attempt #${a.attempt_id}</strong><p>Player ID ${a.user_id ?? "—"} · Category ID ${a.category_id}</p></div><span>${a.completed_at ? a.score + "/" + a.total_questions : "In progress"}</span></article>`).join("") || "<p>No quiz attempts yet.</p>";
+    $("#admin-categories").innerHTML = categoryData.categories.map(c => `<article class="admin-row"><div><strong>${escapeHtml(c.name)}</strong><p>${escapeHtml(c.description || "No description")}</p></div><div class="row-actions"><button class="secondary" data-edit-category="${c.category_id}" type="button">Edit</button><button class="danger" data-delete-category="${c.category_id}" type="button">Delete</button></div></article>`).join("") || "<p>No categories found.</p>";
+    $("#admin-users").innerHTML = userData.users.map(u => `<article class="admin-row"><div><strong>${escapeHtml(u.username)}</strong><p>${escapeHtml(u.email)} · ${escapeHtml(u.role)}</p></div><div class="row-actions"><span class="status">${u.is_suspended ? "Suspended" : "Active"}</span>${u.user_id !== signedInUser.user_id ? `<button class="secondary" data-suspend-user="${u.user_id}" data-suspended="${u.is_suspended}" type="button">${u.is_suspended ? "Restore" : "Suspend"}</button><button class="danger" data-delete-user="${u.user_id}" type="button">Delete</button>` : "<small>Current account</small>"}</div></article>`).join("") || "<p>No accounts found.</p>";
+    $("#admin-attempts").innerHTML = attemptData.attempts.map(a => `<article class="admin-row"><div><strong>Attempt #${a.attempt_id} · ${escapeHtml(a.username || "Player")}</strong><p>${escapeHtml(a.category_name || "Category")} · ${a.completed_at ? "Completed" : "In progress"}</p></div><span>${a.completed_at ? a.score + "/" + a.total_questions : "In progress"}</span></article>`).join("") || "<p>No quiz attempts yet.</p>";
     adminMessage("Dashboard refreshed.");
   } catch (err) { adminMessage(err.message, true); }
 }
@@ -128,18 +129,66 @@ $("#question-form").addEventListener("submit", async e => {
   } catch (err) { adminMessage(err.message, true); }
 });
 $("#admin-questions").addEventListener("click", async e => {
-  const button = e.target.closest("[data-archive-question]");
-  if (!button || !confirm("Archive this question? It will no longer appear in new quizzes.")) return;
-  try { await api(`/questions/${button.dataset.archiveQuestion}`, {method:"DELETE"}); await loadAdminDashboard(); adminMessage("Question archived or deleted."); }
-  catch (err) { adminMessage(err.message, true); }
+  const archiveButton = e.target.closest("[data-archive-question]");
+  const editButton = e.target.closest("[data-edit-question]");
+  if (archiveButton) {
+    if (!confirm("Archive this question? It will no longer appear in new quizzes.")) return;
+    try { await api(`/questions/${archiveButton.dataset.archiveQuestion}`, {method:"DELETE"}); await loadAdminDashboard(); adminMessage("Question archived or deleted."); }
+    catch (err) { adminMessage(err.message, true); }
+  }
+  if (editButton) {
+    try {
+      const data = await api("/admin/questions");
+      const q = data.questions.find(item => item.id === Number(editButton.dataset.editQuestion));
+      if (!q) return;
+      const questionText = prompt("Edit question text:", q.question);
+      if (questionText === null) return;
+      const options = q.options.map((o, i) => prompt(`Edit option ${i + 1}:`, o.option));
+      if (options.some(o => o === null)) return;
+      const correct = q.options.findIndex(o => o.is_correct);
+      const correctAnswer = prompt("Correct option number (1-" + options.length + "):", String(correct + 1));
+      if (correctAnswer === null) return;
+      const difficulty = prompt("Difficulty (easy, medium, hard):", q.difficulty);
+      if (difficulty === null) return;
+      await api(`/questions/${q.id}`, {method:"PATCH", body:JSON.stringify({category_id:q.category_id, question:questionText, options, correct_answer:Number(correctAnswer)-1, difficulty})});
+      await loadAdminDashboard(); adminMessage("Question updated.");
+    } catch (err) { adminMessage(err.message, true); }
+  }
+});
+$("#admin-categories").addEventListener("click", async e => {
+  const edit = e.target.closest("[data-edit-category]");
+  const remove = e.target.closest("[data-delete-category]");
+  if (edit) {
+    const data = await api("/categories");
+    const category = data.categories.find(c => c.category_id === Number(edit.dataset.editCategory));
+    if (!category) return;
+    const name = prompt("Category name:", category.name);
+    if (name === null) return;
+    const description = prompt("Description:", category.description || "");
+    if (description === null) return;
+    try { await api(`/categories/${category.category_id}`, {method:"PATCH", body:JSON.stringify({name,description})}); await loadCategories(); await loadAdminDashboard(); adminMessage("Category updated."); }
+    catch (err) { adminMessage(err.message, true); }
+  }
+  if (remove) {
+    if (!confirm("Delete this category? Categories used by questions or quiz attempts cannot be deleted.")) return;
+    try { await api(`/categories/${remove.dataset.deleteCategory}`, {method:"DELETE"}); await loadCategories(); await loadAdminDashboard(); adminMessage("Category deleted."); }
+    catch (err) { adminMessage(err.message, true); }
+  }
 });
 $("#admin-users").addEventListener("click", async e => {
   const button = e.target.closest("[data-suspend-user]");
-  if (!button) return;
+  const deleteButton = e.target.closest("[data-delete-user]");
   try {
-    const suspended = button.dataset.suspended !== "true";
-    await api(`/admin/users/${button.dataset.suspendUser}`, {method:"PATCH", body:JSON.stringify({is_suspended:suspended})});
-    await loadAdminDashboard(); adminMessage(suspended ? "Account suspended." : "Account restored.");
+    if (button) {
+      const suspended = button.dataset.suspended !== "true";
+      await api(`/admin/users/${button.dataset.suspendUser}`, {method:"PATCH", body:JSON.stringify({is_suspended:suspended})});
+      await loadAdminDashboard(); adminMessage(suspended ? "Account suspended." : "Account restored.");
+    }
+    if (deleteButton) {
+      if (!confirm("Permanently delete this account and its associated quiz history?")) return;
+      await api(`/admin/users/${deleteButton.dataset.deleteUser}`, {method:"DELETE"});
+      await loadAdminDashboard(); adminMessage("Account deleted.");
+    }
   } catch (err) { adminMessage(err.message, true); }
 });
 $("#admin-refresh").addEventListener("click", () => loadAdminDashboard());
