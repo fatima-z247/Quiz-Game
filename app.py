@@ -19,12 +19,17 @@ login_manager = LoginManager()
 
 def create_app(test_config=None):
     app = Flask(__name__)
+    configured_secret = os.environ.get("SECRET_KEY")
+    if not test_config and os.environ.get("FLASK_ENV") == "production" and not configured_secret:
+        raise RuntimeError("SECRET_KEY must be set when FLASK_ENV=production.")
     app.config.update(
-        SECRET_KEY=os.environ.get("SECRET_KEY", "dev-only-change-this-secret"),
+        SECRET_KEY=configured_secret or "dev-only-change-this-secret",
         SQLALCHEMY_DATABASE_URI=os.environ.get("DATABASE_URL", "sqlite:///quiz_game.db"),
         SQLALCHEMY_TRACK_MODIFICATIONS=False,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_SECURE=os.environ.get("SESSION_COOKIE_SECURE", "False").lower() in ("1", "true", "yes"),
+        MAX_CONTENT_LENGTH=1024 * 1024,
     )
     if test_config:
         app.config.update(test_config)
