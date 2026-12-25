@@ -87,8 +87,11 @@ def create_app(test_config=None):
         username = str(data.get("username", "")).strip()
         email = str(data.get("email", "")).strip().lower()
         password = str(data.get("password", ""))
-        if not username or not email or len(password) < 8:
-            return error("Username, valid email and password (at least 8 characters) are required."), 400
+        email_domain = email.split("@", 1)[1] if email.count("@") == 1 else ""
+        if (not username or len(username) > 50 or len(email) > 100
+                or not email_domain or "." not in email_domain
+                or len(password) < 8 or len(password) > 128):
+            return error("Enter a username (1-50 characters), a valid email and a password of 8-128 characters."), 400
         if User.query.filter(func.lower(User.username) == username.lower()).first():
             return error("Username already exists."), 409
         if User.query.filter_by(email=email).first():
@@ -139,8 +142,8 @@ def create_app(test_config=None):
     def add_category():
         data = json_body()
         name = str((data or {}).get("name", "")).strip()
-        if not name:
-            return error("Category name is required."), 400
+        if not name or len(name) > 50:
+            return error("Category name must contain 1-50 characters."), 400
         if Category.query.filter(func.lower(Category.name) == name.lower()).first():
             return error("Category already exists."), 409
         category = Category(name=name, description=(data or {}).get("description"))
@@ -225,13 +228,15 @@ def create_app(test_config=None):
         correct_answer = data.get("correct_answer")
         if not isinstance(category_id, int) or not db.session.get(Category, category_id):
             return None, "A valid category_id is required."
-        if not question_text:
-            return None, "Question text is required."
+        if not question_text or len(question_text) > 2000:
+            return None, "Question text must contain 1-2000 characters."
         difficulty = str(data.get("difficulty") or "medium").lower()
         if difficulty not in ("easy", "medium", "hard"):
             return None, "difficulty must be easy, medium or hard."
-        if not isinstance(options, list) or len(options) < 2 or any(not str(x).strip() for x in options):
-            return None, "At least two non-empty answer options are required."
+        if (not isinstance(options, list) or len(options) < 2
+                or any(not str(x).strip() or len(str(x)) > 500 for x in options)
+                or len({str(x).strip().casefold() for x in options}) != len(options):
+            return None, "Provide at least two unique, non-empty options of at most 500 characters each."
         if isinstance(correct_answer, int):
             if correct_answer < 0 or correct_answer >= len(options):
                 return None, "correct_answer index is outside the options list."
