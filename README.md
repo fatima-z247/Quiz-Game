@@ -56,7 +56,7 @@ flask --app app seed-demo-data
 
 7. Open http://127.0.0.1:5000.
 
-The seed command adds example questions in Geography, Sports, History and Science so the team can try the quiz straight away. The first administrator can add further categories and questions through the API. The browser page currently supports player registration, login, taking quizzes, previous scores and the leaderboard. Administrator management is currently provided through the JSON API.
+The seed command adds example questions in Geography, Sports, History and Science so the team can try the quiz straight away. The administrator dashboard is available after signing in with an administrator account. It supports adding categories and questions, viewing the protected answer key, archiving questions, suspending/restoring player accounts and reviewing quiz attempts. Players see only the player area; correct answers remain hidden from player-facing endpoints.
 
 ## API overview
 
@@ -98,7 +98,7 @@ Use one branch per contributor, make focused commits, and open pull requests int
 
 ## Current implementation status
 
-This is an in-progress implementation, not a claim that every D3 requirement is complete. The group still needs to add and verify representative quiz data, complete the administrator interface, expand testing (including Bruno API evidence, security, usability, reliability and performance), and document actual test outcomes. Record screenshots and actual Pass/Fail results only after running the tests.
+This is an in-progress implementation, not a claim that every D3 requirement is complete. The group still needs to add and verify representative quiz data, expand testing (including Bruno API evidence, security, usability, reliability and performance), and document actual test outcomes. Record screenshots and actual Pass/Fail results only after running the tests.
 
 ## Submission preparation
 
