@@ -1,0 +1,13 @@
+meta {
+  name: Current user
+  type: http
+  seq: 6
+}
+get {
+  url: {{baseUrl}}/auth/me
+  body: none
+  auth: none
+}
+assert {
+  res.status: 200
+}
