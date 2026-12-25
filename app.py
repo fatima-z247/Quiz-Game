@@ -152,7 +152,11 @@ def create_app(test_config=None):
         data = json_body()
         if not data or not str(data.get("name", "")).strip():
             return error("A category name is required."), 400
-        category.name = str(data["name"]).strip()
+        new_name = str(data["name"]).strip()
+        duplicate = Category.query.filter(func.lower(Category.name) == new_name.lower(), Category.category_id != category_id).first()
+        if duplicate:
+            return error("Category already exists."), 409
+        category.name = new_name
         category.description = data.get("description")
         db.session.commit()
         return jsonify({"category": category.public_dict()})
@@ -218,6 +222,9 @@ def create_app(test_config=None):
             return None, "A valid category_id is required."
         if not question_text:
             return None, "Question text is required."
+        difficulty = str(data.get("difficulty") or "medium").lower()
+        if difficulty not in ("easy", "medium", "hard"):
+            return None, "difficulty must be easy, medium or hard."
         if not isinstance(options, list) or len(options) < 2 or any(not str(x).strip() for x in options):
             return None, "At least two non-empty answer options are required."
         if isinstance(correct_answer, int):
@@ -229,7 +236,7 @@ def create_app(test_config=None):
             if len(matches) != 1:
                 return None, "correct_answer must match exactly one option or be its zero-based index."
             correct_index = matches[0]
-        return (category_id, question_text, [str(x).strip() for x in options], correct_index, data.get("difficulty")), None
+        return (category_id, question_text, [str(x).strip() for x in options], correct_index, difficulty), None
 
     @app.post("/questions")
     @admin_required
