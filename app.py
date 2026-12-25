@@ -309,7 +309,7 @@ def create_app(test_config=None):
         questions = Question.query.filter_by(category_id=category_id, is_active=True).all()
         if not questions:
             return error("No active questions are available in this category."), 409
-        attempt = QuizAttempt(user_id=current_user.user_id, category_id=category_id)
+        attempt = QuizAttempt(user_id=current_user.user_id, category_id=category_id, total_questions=len(questions))
         db.session.add(attempt)
         db.session.commit()
         return jsonify({
@@ -353,9 +353,7 @@ def create_app(test_config=None):
         if attempt.completed_at:
             return error("This quiz attempt has already been submitted."), 409
         answers = AttemptAnswer.query.filter_by(attempt_id=attempt_id).all()
-        total = Question.query.filter_by(category_id=attempt.category_id, is_active=True).count()
         attempt.score = sum(1 for answer in answers if answer.is_correct)
-        attempt.total_questions = total
         attempt.completed_at = datetime.now(timezone.utc)
         db.session.commit()
         return jsonify({
