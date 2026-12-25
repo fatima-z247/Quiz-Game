@@ -127,3 +127,31 @@ def test_admin_routes_require_admin_role(client):
     register_and_login(client)
     assert client.get("/admin/questions").status_code == 403
     assert client.get("/admin/users").status_code == 403
+
+
+def test_question_difficulty_is_validated(client):
+    create_admin_and_login(client)
+    response = client.post("/questions", json={
+        "category_id": 1,
+        "question": "A test question?",
+        "options": ["Yes", "No"],
+        "correct_answer": 0,
+        "difficulty": "expert",
+    })
+    assert response.status_code == 400
+
+
+def test_category_cannot_be_deleted_when_questions_use_it(client):
+    create_admin_and_login(client)
+    response = client.delete("/categories/1")
+    assert response.status_code == 409
+
+
+def test_attempt_total_is_snapshotted_when_quiz_starts(client):
+    register_and_login(client)
+    started = client.post("/attempts", json={"category_id": 1})
+    assert started.status_code == 201
+    assert started.json["questions"]
+    with client.application.app_context():
+        attempt = db.session.get(__import__("app").QuizAttempt, started.json["attempt_id"])
+        assert attempt.total_questions == 1
