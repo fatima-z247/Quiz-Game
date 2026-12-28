@@ -49,7 +49,13 @@ def create_app(test_config=None):
     # Flask-Login uses the saved user ID to reload the user from the database.
     @login_manager.user_loader
     def load_user(user_id):
-        return db.session.get(User, int(user_id))
+        user = db.session.get(User, int(user_id))
+
+        # Do not restore a suspended user's login session.
+        if user is None or user.is_suspended:
+            return None
+
+        return user
 
     def error(message):
         return jsonify({"error": message})
@@ -436,7 +442,9 @@ def create_app(test_config=None):
             return error("User not found."), 404
         data = json_body() or {}
         if "is_suspended" in data:
-            user.is_suspended = bool(data["is_suspended"])
+            if not isinstance(data["is_suspended"], bool):
+                return error("is_suspended must be true or false."), 400
+            user.is_suspended = data["is_suspended"]
         if "role" in data:
             if data["role"] not in ("player", "admin"):
                 return error("role must be player or admin."), 400

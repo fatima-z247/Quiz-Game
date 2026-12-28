@@ -215,3 +215,35 @@ def test_question_rejects_duplicate_options(client):
         "difficulty": "easy",
     })
     assert response.status_code == 400
+
+
+def test_suspended_user_cannot_continue_using_active_session(client):
+    register_and_login(client, "suspended_player@example.com")
+    player = User.query.filter_by(username="player").first()
+    player.is_suspended = True
+    db.session.commit()
+    response = client.get("/auth/me")
+    assert response.status_code in (401, 302)
+
+def test_admin_cannot_set_suspension_status_to_string(client):
+    # Register a normal player first.
+    client.post("/auth/register", json={
+        "username": "validation_player",
+        "email": "validation@example.com",
+        "password": "password123"
+    })
+
+    # Find the player.
+    player = User.query.filter_by(username="validation_player").first()
+
+    # Log in as an administrator.
+    create_admin_and_login(client)
+
+    # Try to set suspension status using text instead of a Boolean.
+    response = client.patch(
+        f"/admin/users/{player.user_id}",
+        json={"is_suspended": "false"}
+    )
+
+    # The application should reject the invalid value.
+    assert response.status_code == 400
