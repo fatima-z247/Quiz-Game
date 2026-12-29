@@ -215,3 +215,97 @@ def test_question_rejects_duplicate_options(client):
         "difficulty": "easy",
     })
     assert response.status_code == 400
+
+
+
+def test_categories_report_only_playable_question_counts(client):
+    response = client.get("/categories")
+    assert response.status_code == 200
+    assert response.json["categories"][0]["name"] == "Geography"
+    assert response.json["categories"][0]["question_count"] == 1
+
+
+def test_public_questions_hide_questions_without_two_options(client):
+    with client.application.app_context():
+        category = Category.query.filter_by(name="Geography").first()
+        broken = Question(category_id=category.category_id, question="Question with no usable choices?")
+        db.session.add(broken)
+        db.session.commit()
+    response = client.get("/questions")
+    assert response.status_code == 200
+    assert len(response.json["questions"]) == 1
+    assert response.json["questions"][0]["question"] == "Capital of France?"
+
+
+def test_attempt_cannot_start_when_category_has_no_playable_questions(client):
+    register_and_login(client)
+    with client.application.app_context():
+        category = Category(name="Empty category")
+        db.session.add(category)
+        db.session.flush()
+        question = Question(category_id=category.category_id, question="No choices yet?")
+        db.session.add(question)
+        db.session.commit()
+        category_id = category.category_id
+    response = client.post("/attempts", json={"category_id": category_id})
+    assert response.status_code == 409
+    assert "No active questions" in response.json["error"]
+
+
+def test_seed_demo_data_creates_all_categories_questions_and_options(client):
+    runner = client.application.test_cli_runner()
+    result = runner.invoke(args=["seed-demo-data"])
+    assert result.exit_code == 0
+    with client.application.app_context():
+        assert Category.query.count() == 4
+        sample_questions = Question.query.filter(
+            Question.question.in_([
+                "What is the capital of France?",
+                "Which is the largest ocean on Earth?",
+                "What is the capital city of Japan?",
+                "How many continents are commonly recognised on Earth?",
+                "Which country is home to the city of Petra?",
+                "How many players does a football team have on the pitch?",
+                "In which sport is Wimbledon a major tournament?",
+                "How many points is a free throw worth in basketball?",
+                "The Tour de France is associated with which sport?",
+                "How many stumps are used at one end of a cricket pitch?",
+                "Which ancient civilisation built the pyramids at Giza?",
+                "In which year did the Second World War end?",
+                "Who was the first person to walk on the Moon?",
+                "In which year was the Magna Carta sealed?",
+                "Which city was the centre of the ancient Roman Empire?",
+                "Which planet is known as the Red Planet?",
+                "What gas do plants absorb from the atmosphere?",
+                "What is the chemical formula for water?",
+                "At what temperature does pure water boil at sea level?",
+                "Which molecule carries genetic instructions in living organisms?",
+            ])
+        ).all()
+        assert len(sample_questions) == 20
+        assert all(question.is_active and len(question.options) == 4 for question in sample_questions)
+
+
+def test_seed_demo_data_repairs_inactive_question_and_missing_options(client):
+    runner = client.application.test_cli_runner()
+    first_run = runner.invoke(args=["seed-demo-data"])
+    assert first_run.exit_code == 0
+    with client.application.app_context():
+        question = Question.query.filter_by(
+            question="Which planet is known as the Red Planet?"
+        ).first()
+        question.is_active = False
+        db.session.query(AnswerOption).filter_by(
+            question_id=question.question_id
+        ).delete(synchronize_session=False)
+        db.session.commit()
+
+    second_run = runner.invoke(args=["seed-demo-data"])
+    assert second_run.exit_code == 0
+    with client.application.app_context():
+        question = Question.query.filter_by(
+            question="Which planet is known as the Red Planet?"
+        ).first()
+        assert question.is_active is True
+        assert len(question.options) == 4
+        assert sum(option.is_correct for option in question.options) == 1
