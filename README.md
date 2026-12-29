@@ -109,6 +109,7 @@ GitHub Actions runs this test suite on pushes to `main` and pull requests.
 - [Team contribution record](docs/TEAM_CONTRIBUTIONS.md)
 - [D3 video run sheet](docs/DEMO_SCRIPT.md)
 - [AI-use acknowledgement](AI_USAGE.md)
+- [D3 submission readiness checklist](docs/SUBMISSION_READINESS.md)
 - [Bruno API collection](bruno/Quiz-Game/)
 
 The report and evidence templates contain placeholders where the team must add genuine results, screenshots, student IDs, dates and individual contribution records.
