@@ -480,7 +480,7 @@ def create_app(test_config=None):
             **a.public_dict(),
             "user_id": a.user_id,
             "username": a.user.username,
-            "category_name": a.category.name,
+            "category_name": (db.session.get(Category, a.category_id).name if db.session.get(Category, a.category_id) else "Category"),
         } for a in attempts]})
 
     # Terminal command that adds the four demo categories and sample questions.
