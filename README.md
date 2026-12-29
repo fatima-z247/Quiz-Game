@@ -46,7 +46,12 @@ Requires Python 3.10 or newer.
    flask --app app init-db
    flask --app app create-admin
    flask --app app seed-demo-data
+   flask --app app check-quiz-data
    ```
+
+   The seed command is safe to run again: it creates any missing demo categories/questions and repairs built-in demo questions that have lost their answer options or were archived. It does not replace answer options for questions that already have quiz history.
+
+   If the player page has no playable categories, run `flask --app app check-quiz-data` from the project folder with the project virtual environment activated. It reports the database file, each category and its number of playable questions. Then run `flask --app app seed-demo-data` and refresh the browser.
 
 6. Start the development server:
 

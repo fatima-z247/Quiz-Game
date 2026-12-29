@@ -149,7 +149,17 @@ def create_app(test_config=None):
     @app.get("/categories")
     def list_categories():
         categories = Category.query.order_by(Category.name.asc()).all()
-        return jsonify({"categories": [c.public_dict() for c in categories]})
+        category_data = []
+        for category in categories:
+            active_questions = Question.query.filter_by(
+                category_id=category.category_id, is_active=True
+            ).all()
+            playable_count = sum(1 for question in active_questions if len(question.options) >= 2)
+            category_data.append({
+                **category.public_dict(),
+                "question_count": playable_count,
+            })
+        return jsonify({"categories": category_data})
 
     @app.post("/categories")
     @admin_required
@@ -206,6 +216,8 @@ def create_app(test_config=None):
         if difficulty:
             query = query.filter_by(difficulty=difficulty.lower())
         questions = query.order_by(Question.question_id.asc()).all()
+        # A playable question must have at least two answer options.
+        questions = [question for question in questions if len(question.options) >= 2]
         return jsonify({"questions": [public_question(q) for q in questions]})
 
     @app.get("/questions/<int:question_id>")
@@ -331,7 +343,11 @@ def create_app(test_config=None):
         category_id = data.get("category_id")
         if not isinstance(category_id, int) or not db.session.get(Category, category_id):
             return error("A valid category_id is required."), 400
-        questions = Question.query.filter_by(category_id=category_id, is_active=True).all()
+        questions = Question.query.filter_by(
+            category_id=category_id, is_active=True
+        ).order_by(Question.question_id.asc()).all()
+        # Do not start an attempt that would show a question with no usable choices.
+        questions = [question for question in questions if len(question.options) >= 2]
         if not questions:
             return error("No active questions are available in this category."), 409
         attempt = QuizAttempt(user_id=current_user.user_id, category_id=category_id, total_questions=len(questions))
@@ -501,31 +517,83 @@ def create_app(test_config=None):
             ],
         }
         created = 0
+        repaired = 0
         for category_name, question_rows in sample_data.items():
-            category = Category.query.filter_by(name=category_name).first()
+            category = Category.query.filter(
+                func.lower(Category.name) == category_name.lower()
+            ).first()
             if not category:
                 category = Category(name=category_name)
                 db.session.add(category)
                 db.session.flush()
+
             for question_text, options, correct, difficulty in question_rows:
-                if Question.query.filter_by(category_id=category.category_id, question=question_text).first():
-                    continue
-                question = Question(
+                question = Question.query.filter_by(
                     category_id=category.category_id,
                     question=question_text,
-                    difficulty=difficulty,
-                )
-                db.session.add(question)
-                db.session.flush()
-                for option_text in options:
-                    db.session.add(AnswerOption(
-                        question_id=question.question_id,
-                        option_text=option_text,
-                        is_correct=(option_text == correct),
-                    ))
-                created += 1
+                ).first()
+                if not question:
+                    question = Question(
+                        category_id=category.category_id,
+                        question=question_text,
+                        difficulty=difficulty,
+                    )
+                    db.session.add(question)
+                    db.session.flush()
+                    created += 1
+                elif not question.is_active:
+                    # Re-running the demo seed restores the built-in demo questions.
+                    question.is_active = True
+                    repaired += 1
+
+                # Never replace answer choices after a question has quiz history.
+                has_history = AttemptAnswer.query.filter_by(
+                    question_id=question.question_id
+                ).first() is not None
+                if not has_history:
+                    existing_options = AnswerOption.query.filter_by(
+                        question_id=question.question_id
+                    ).all()
+                    options_are_correct = (
+                        len(existing_options) == len(options)
+                        and {option.option_text: option.is_correct for option in existing_options}
+                        == {option_text: option_text == correct for option_text in options}
+                    )
+                    if not options_are_correct:
+                        for existing_option in existing_options:
+                            db.session.delete(existing_option)
+                        db.session.flush()
+                        for option_text in options:
+                            db.session.add(AnswerOption(
+                                question_id=question.question_id,
+                                option_text=option_text,
+                                is_correct=(option_text == correct),
+                            ))
+                        repaired += 1
+
         db.session.commit()
-        print(f"Demo data ready. Added {created} question(s).")
+        print(
+            f"Demo data ready. Added {created} question(s); "
+            f"repaired {repaired} existing question(s)."
+        )
+
+    # Show whether the selected database contains categories and playable questions.
+    @app.cli.command("check-quiz-data")
+    def check_quiz_data_command():
+        categories = Category.query.order_by(Category.name.asc()).all()
+        total_playable = 0
+        print(f"Database: {db.engine.url.database or db.engine.url.drivername}")
+        print(f"Categories found: {len(categories)}")
+        for category in categories:
+            active_questions = Question.query.filter_by(
+                category_id=category.category_id, is_active=True
+            ).all()
+            playable = sum(1 for question in active_questions if len(question.options) >= 2)
+            total_playable += playable
+            print(f"- {category.name}: {playable} playable question(s)")
+        print(f"Total playable questions: {total_playable}")
+        if not categories or not total_playable:
+            print("Run: flask --app app seed-demo-data")
 
     # Terminal command that creates database tables from the models below.
     @app.cli.command("init-db")
