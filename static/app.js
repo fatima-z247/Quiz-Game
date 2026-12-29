@@ -28,14 +28,40 @@ async function showGame(user) {
   $("#game").hidden = false;
   $("#welcome").textContent = `Signed in as ${user.username}`;
   $("#admin").hidden = user.role !== "admin";
-  await Promise.all([loadCategories(), loadHistory()]);
+  try {
+    await Promise.all([loadCategories(), loadHistory()]);
+  } catch (err) {
+    $("#category-help").textContent = `Could not load quiz categories: ${err.message}. Check the server and refresh the page.`;
+    $("#start").disabled = true;
+  }
   if (user.role === "admin") await loadAdminDashboard();
 }
 async function loadCategories() {
   const data = await api("/categories");
-  const options = data.categories.map(c => `<option value="${c.category_id}">${escapeHtml(c.name)}</option>`).join("");
-  $("#category").innerHTML = options || '<option value="">No categories available</option>';
-  $("#admin-category").innerHTML = options;
+  const categories = data.categories || [];
+  const playerOptions = categories.map(c =>
+    `<option value="${c.category_id}" ${c.question_count > 0 ? "" : "disabled"}>${escapeHtml(c.name)} (${c.question_count} questions)</option>`
+  ).join("");
+  const adminOptions = categories.map(c =>
+    `<option value="${c.category_id}">${escapeHtml(c.name)}</option>`
+  ).join("");
+
+  $("#category").innerHTML = playerOptions || '<option value="">No categories available</option>';
+  $("#admin-category").innerHTML = adminOptions || '<option value="">Create a category first</option>';
+
+  const playable = categories.filter(c => c.question_count > 0);
+  $("#start").disabled = playable.length === 0;
+  const help = $("#category-help");
+  if (!categories.length) {
+    help.textContent = "No categories have been created yet. An administrator can add categories below.";
+  } else if (!playable.length) {
+    help.textContent = "Categories exist, but none has at least one active question with two answer choices. Ask an administrator to seed the demo questions or add questions.";
+  } else {
+    help.textContent = `${playable.length} category/categories ready to play.`;
+    if (!playable.some(c => String(c.category_id) === $("#category").value)) {
+      $("#category").value = String(playable[0].category_id);
+    }
+  }
 }
 async function loadHistory() {
   try {
