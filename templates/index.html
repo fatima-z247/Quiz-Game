@@ -42,7 +42,8 @@
       <div class="topline"><div><p class="eyebrow">PLAYER AREA</p><h2>Play a quiz</h2><p id="welcome" class="muted"></p></div><button id="logout" class="secondary">Log out</button></div>
       <label for="category">Choose a category</label>
       <select id="category"></select>
-      <button id="start">Start quiz</button>
+      <p id="category-help" class="message" role="status" aria-live="polite">Loading quiz categories…</p>
+      <button id="start" disabled>Start quiz</button>
       <div id="quiz" class="quiz-area" hidden>
         <p id="progress" class="eyebrow"></p>
         <h3 id="question"></h3>
