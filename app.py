@@ -582,7 +582,7 @@ def create_app(test_config=None):
     def check_quiz_data_command():
         categories = Category.query.order_by(Category.name.asc()).all()
         total_playable = 0
-        print(f"Database: {db.engine.url}")
+        print(f"Database: {db.engine.url.database or db.engine.url.drivername}")
         print(f"Categories found: {len(categories)}")
         for category in categories:
             active_questions = Question.query.filter_by(
