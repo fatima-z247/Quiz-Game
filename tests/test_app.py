@@ -256,6 +256,8 @@ def test_seed_demo_data_creates_all_categories_questions_and_options(client):
     runner = client.application.test_cli_runner()
     result = runner.invoke(args=["seed-demo-data"])
     assert result.exit_code == 0
+    second_run = runner.invoke(args=["seed-demo-data"])
+    assert second_run.exit_code == 0
     with client.application.app_context():
         assert Category.query.count() == 4
         sample_questions = Question.query.filter(
