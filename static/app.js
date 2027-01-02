@@ -58,7 +58,26 @@ async function loadAdminDashboard() {
       return `<article class="admin-row"><div><strong>#${q.id} · ${escapeHtml(q.question)}</strong><p>${escapeHtml(q.category_name)} · ${escapeHtml(q.difficulty)} · ${q.is_active ? "Active" : "Archived"}</p><small>Correct answer: ${escapeHtml(q.options[correct]?.option || "Not set")}</small></div><div class="row-actions">${q.is_active ? `<button class="secondary" data-edit-question="${q.id}" type="button">Edit</button><button class="danger" data-archive-question="${q.id}" type="button">Archive</button>` : ""}</div></article>`;
     }).join("") || "<p>No questions have been added.</p>";
     $("#admin-categories").innerHTML = categoryData.categories.map(c => `<article class="admin-row"><div><strong>${escapeHtml(c.name)}</strong><p>${escapeHtml(c.description || "No description")}</p></div><div class="row-actions"><button class="secondary" data-edit-category="${c.category_id}" type="button">Edit</button><button class="danger" data-delete-category="${c.category_id}" type="button">Delete</button></div></article>`).join("") || "<p>No categories found.</p>";
-    $("#admin-users").innerHTML = userData.users.map(u => `<article class="admin-row"><div><strong>${escapeHtml(u.username)}</strong><p>${escapeHtml(u.email)} · ${escapeHtml(u.role)}</p></div><div class="row-actions"><span class="status">${u.is_suspended ? "Suspended" : "Active"}</span>${u.user_id !== signedInUser.user_id ? `<button class="secondary" data-suspend-user="${u.user_id}" data-suspended="${u.is_suspended}" type="button">${u.is_suspended ? "Restore" : "Suspend"}</button><button class="danger" data-delete-user="${u.user_id}" type="button">Delete</button>` : "<small>Current account</small>"}</div></article>`).join("") || "<p>No accounts found.</p>";
+   $("#admin-users").innerHTML = userData.users.map(u => `
+  <article class="admin-row">
+    <div>
+      <strong>${escapeHtml(u.username)}</strong>
+      <p>${escapeHtml(u.email)} · ${escapeHtml(u.role)}</p>
+    </div>
+    <div class="row-actions">
+      <span class="status">${u.is_suspended ? "Suspended" : "Active"}</span>
+      ${u.user_id !== signedInUser.user_id ? `
+        <select data-user-role="${u.user_id}">
+          <option value="player" ${u.role === "player" ? "selected" : ""}>Player</option>
+          <option value="admin" ${u.role === "admin" ? "selected" : ""}>Admin</option>
+        </select>
+        <button class="secondary" data-save-role="${u.user_id}" type="button">Save Role</button>
+        <button class="secondary" data-suspend-user="${u.user_id}" data-suspended="${u.is_suspended}" type="button">${u.is_suspended ? "Restore" : "Suspend"}</button>
+        <button class="danger" data-delete-user="${u.user_id}" type="button">Delete</button>
+      ` : "<small>Current account</small>"}
+    </div>
+  </article>
+`).join("") || "<p>No accounts found.</p>";
     $("#admin-attempts").innerHTML = attemptData.attempts.map(a => `<article class="admin-row"><div><strong>Attempt #${a.attempt_id} · ${escapeHtml(a.username || "Player")}</strong><p>${escapeHtml(a.category_name || "Category")} · ${a.completed_at ? "Completed" : "In progress"}</p></div><span>${a.completed_at ? a.score + "/" + a.total_questions : "In progress"}</span></article>`).join("") || "<p>No quiz attempts yet.</p>";
     adminMessage("Dashboard refreshed.");
   } catch (err) { adminMessage(err.message, true); }
@@ -192,7 +211,21 @@ $("#admin-categories").addEventListener("click", async e => {
 $("#admin-users").addEventListener("click", async e => {
   const button = e.target.closest("[data-suspend-user]");
   const deleteButton = e.target.closest("[data-delete-user]");
+  const roleButton = e.target.closest("[data-save-role]");
   try {
+     if (roleButton) {
+      const userId = roleButton.dataset.saveRole;
+      const roleSelect = document.querySelector(`[data-user-role="${userId}"]`);
+      const newRole = roleSelect.value;
+
+      await api(`/admin/users/${userId}`, {
+        method: "PATCH",
+        body: JSON.stringify({role: newRole})
+      });
+
+      await loadAdminDashboard();
+      adminMessage("User role updated successfully.");
+    }
     if (button) {
       const suspended = button.dataset.suspended !== "true";
       await api(`/admin/users/${button.dataset.suspendUser}`, {method:"PATCH", body:JSON.stringify({is_suspended:suspended})});

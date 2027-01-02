@@ -247,3 +247,33 @@ def test_admin_cannot_set_suspension_status_to_string(client):
 
     # The application should reject the invalid value.
     assert response.status_code == 400
+
+def test_admin_can_update_user_role(client):
+    # Register a normal player.
+     client.post("/auth/register", json={
+        "username": "role_player",
+        "email": "roleplayer@example.com",
+        "password": "password123"
+    })
+
+    # Find the player's ID.
+     with client.application.app_context():
+        player = User.query.filter_by(username="role_player").first()
+        player_id = player.user_id
+
+    # Log in as an administrator.
+     create_admin_and_login(client)
+
+    # Change the player's role to admin.
+     response = client.patch(
+        f"/admin/users/{player_id}",
+        json={"role": "admin"}
+    )
+
+     assert response.status_code == 200
+     assert response.get_json()["user"]["role"] == "admin"
+
+    # Verify the change was saved in the database.
+     with client.application.app_context():
+        updated_player = db.session.get(User, player_id)
+        assert updated_player.role == "admin"
